@@ -1,0 +1,38 @@
+# Ansible
+*.retry
+.ansible/
+ansible.log
+*.tmp
+
+# Vault password files
+.vault_pass
+.vault_password
+
+# Cache directories
+/tmp/ansible_*
+*.cache
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Credentials and sensitive files
+credentials.yml
+secrets.yml
+inventory/**/vault.yml

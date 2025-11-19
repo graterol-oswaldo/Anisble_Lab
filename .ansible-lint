@@ -1,0 +1,26 @@
+---
+profile: production
+
+exclude_paths:
+  - .cache/
+  - .github/
+  - test/
+  - molecule/
+
+skip_list:
+  - yaml[line-length]
+  - name[casing]
+
+warn_list:
+  - experimental
+  - role-name
+
+kinds:
+  - playbook: "playbooks/*.yml"
+  - tasks: "roles/*/tasks/*.yml"
+  - vars: "group_vars/*.yml"
+  - vars: "host_vars/*.yml"
+
+enable_list:
+  - fqcn-builtins
+  - no-log-password
