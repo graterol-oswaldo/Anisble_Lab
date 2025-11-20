@@ -3,6 +3,8 @@
 .ansible/
 ansible.log
 *.tmp
+tmp_*
+tmp_*/**
 
 # Vault password files
 .vault_pass
