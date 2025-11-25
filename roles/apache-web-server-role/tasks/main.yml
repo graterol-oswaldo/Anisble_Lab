@@ -3,9 +3,9 @@
 
 - name: Detect and set OS family facts
   ansible.builtin.set_fact:
-    apache_os_family: "{{ ansible_os_family }}"
-    apache_distribution: "{{ ansible_distribution }}"
-    apache_distribution_major_version: "{{ ansible_distribution_major_version }}"
+    apache_os_family: "{{ ansible_facts['os_family'] }}"
+    apache_distribution: "{{ ansible_facts['distribution'] }}"
+    apache_distribution_major_version: "{{ ansible_facts['distribution_major_version'] }}"
   tags:
     - always
 

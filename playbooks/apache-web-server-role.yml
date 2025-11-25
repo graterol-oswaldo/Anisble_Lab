@@ -27,7 +27,7 @@
           - "=========================================="
           - "Apache Web Server Playbook Completed"
           - "Host: {{ inventory_hostname }}"
-          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
           - "Apache State: {{ apache_state | default('present') }}"
           - "=========================================="
       tags:

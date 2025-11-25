@@ -1,15 +1,17 @@
 ---
 all:
-  hosts:
-    ws_almalinux:
-      ansible_host: 192.168.1.134
-    ws_ubuntu:
-      ansible_host: 192.168.1.135
-vars:
-  ansible_user: vgl
-  ansible_become: yes
-  ansible_python_interpreter: /usr/bin/python3
-  ansible_ssh_private_key_file: ~/.ssh/id_rsa
-  ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+  vars:
+    ansible_user: vgl
+    ansible_become: true
+    ansible_python_interpreter: /usr/bin/python3
+    ansible_ssh_private_key_file: ~/.ssh/id_rsa
+  children:
+    webservers:
+      hosts:
+        ws_almalinux:
+          ansible_host: 192.168.1.134
+        ws_ubuntu:
+          ansible_host: 192.168.1.135
+
 
       
