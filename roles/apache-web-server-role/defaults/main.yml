@@ -1,0 +1,11 @@
+---
+# defaults file for apache-web-server-role
+
+# defaults/main.yml
+apache_state: present  # present, absent, latest
+apache_enabled: true
+apache_started: true
+
+# OS-specific (set via set_fact)
+apache_package_name: &apache_service_name "{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}"
+apache_service_name: *apache_service_name

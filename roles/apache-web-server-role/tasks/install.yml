@@ -1,0 +1,109 @@
+---
+# Apache Web Server Role - Installation Tasks
+
+- name: Apache Installation Block
+  block:
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      when: apache_os_family == 'Debian'
+      changed_when: false
+      tags:
+        - install
+
+    - name: Install Apache on Debian/Ubuntu
+      ansible.builtin.apt:
+        name: "{{ apache_package_name }}"
+        state: "{{ apache_package_state }}"
+        update_cache: true
+      when: apache_os_family == 'Debian'
+      notify:
+        - restart apache
+      tags:
+        - install
+
+    - name: Install Apache on RHEL/AlmaLinux/Rocky
+      ansible.builtin.dnf:
+        name: "{{ apache_package_name }}"
+        state: "{{ apache_package_state }}"
+      when: apache_os_family == 'RedHat'
+      notify:
+        - restart apache
+      tags:
+        - install
+
+    - name: Debug - Apache installation status
+      ansible.builtin.debug:
+        msg: "Apache ({{ apache_package_name }}) has been installed successfully on {{ apache_distribution }}"
+      when: apache_debug | bool
+      tags:
+        - install
+
+    - name: Ensure Apache service is enabled
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        enabled: "{{ apache_enabled }}"
+      tags:
+        - install
+
+    - name: Ensure Apache service is started
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        state: started
+      when: apache_started | bool
+      tags:
+        - install
+
+    - name: Configure firewall for Apache (RHEL-based)
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        permanent: true
+        state: enabled
+        immediate: true
+      loop:
+        - http
+        - https
+      when:
+        - apache_os_family == 'RedHat'
+        - apache_configure_firewall | bool
+      tags:
+        - install
+        - firewall
+
+    - name: Configure UFW for Apache (Debian-based)
+      community.general.ufw:
+        rule: allow
+        name: "{{ item }}"
+      loop:
+        - 'Apache'
+        - 'Apache Secure'
+      when:
+        - apache_os_family == 'Debian'
+        - apache_configure_firewall | bool
+      tags:
+        - install
+        - firewall
+
+  rescue:
+    - name: Debug - Installation failed
+      ansible.builtin.debug:
+        msg:
+          - "Apache installation failed!"
+          - "Error: {{ ansible_failed_result.msg | default('Unknown error') }}"
+      tags:
+        - install
+
+    - name: Fail with detailed message
+      ansible.builtin.fail:
+        msg: "Failed to install Apache on {{ apache_distribution }}. Check the logs above for details."
+      tags:
+        - install
+
+  always:
+    - name: Debug - Installation task completed
+      ansible.builtin.debug:
+        msg: "Apache installation tasks completed (success or failure)"
+      when: apache_debug | bool
+      tags:
+        - install

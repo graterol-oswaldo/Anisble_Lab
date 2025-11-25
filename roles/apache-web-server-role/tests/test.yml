@@ -1,0 +1,7 @@
+---
+
+- name: Test apache-web-server-role
+  hosts: localhost
+  remote_user: root
+  roles:
+    - apache-web-server-role

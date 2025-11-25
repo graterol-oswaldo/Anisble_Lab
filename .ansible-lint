@@ -6,10 +6,15 @@ exclude_paths:
   - .github/
   - test/
   - molecule/
+  - tmp_tops/
+  - collections/
 
 skip_list:
   - yaml[line-length]
+  - yaml[truthy]  # Allow yes/no/true/false for readability
   - name[casing]
+  - no-handler  # Allow tasks without handlers where appropriate
+  - ignore-errors[risky-shell-pipe]  # Allow failed_when: false for specific cases
 
 warn_list:
   - experimental
@@ -24,3 +29,5 @@ kinds:
 enable_list:
   - fqcn-builtins
   - no-log-password
+  - command-instead-of-module
+  - no-jinja-when

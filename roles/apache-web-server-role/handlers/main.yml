@@ -1,0 +1,26 @@
+---
+# Apache Web Server Role - Handlers
+
+- name: restart apache
+  ansible.builtin.service:
+    name: "{{ apache_service_name }}"
+    state: restarted
+  listen: restart apache
+
+- name: reload apache
+  ansible.builtin.service:
+    name: "{{ apache_service_name }}"
+    state: reloaded
+  listen: reload apache
+
+- name: stop apache
+  ansible.builtin.service:
+    name: "{{ apache_service_name }}"
+    state: stopped
+  listen: stop apache
+
+- name: start apache
+  ansible.builtin.service:
+    name: "{{ apache_service_name }}"
+    state: started
+  listen: start apache

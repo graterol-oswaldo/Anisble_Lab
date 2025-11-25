@@ -1,0 +1,174 @@
+---
+# Apache Web Server Role - Verification Tasks
+
+- name: Apache Verification Block
+  block:
+    - name: Check if Apache package is installed
+      ansible.builtin.package_facts:
+        manager: auto
+      tags:
+        - verify
+        - info
+
+    - name: Set Apache installation status
+      ansible.builtin.set_fact:
+        apache_is_installed: "{{ apache_package_name in ansible_facts.packages }}"
+      tags:
+        - verify
+        - info
+
+    - name: Debug - Apache package installation status
+      ansible.builtin.debug:
+        msg:
+          - "Apache Package: {{ apache_package_name }}"
+          - "Installed: {{ apache_is_installed }}"
+          - "Version: {{ ansible_facts.packages[apache_package_name][0].version | default('N/A') if apache_is_installed else 'N/A' }}"
+      when: apache_debug | bool
+      tags:
+        - verify
+        - info
+
+    - name: Get Apache service status
+      ansible.builtin.service_facts:
+      tags:
+        - verify
+        - info
+
+    - name: Set Apache service status
+      ansible.builtin.set_fact:
+        apache_service_state: "{{ ansible_facts.services[apache_service_name ~ '.service'].state | default('not found') }}"
+        apache_service_status: "{{ ansible_facts.services[apache_service_name ~ '.service'].status | default('not found') }}"
+      when: apache_is_installed | bool
+      tags:
+        - verify
+        - info
+
+    - name: Debug - Apache service status
+      ansible.builtin.debug:
+        msg:
+          - "Service Name: {{ apache_service_name }}"
+          - "State: {{ apache_service_state | default('not installed') }}"
+          - "Status: {{ apache_service_status | default('not installed') }}"
+      when: apache_debug | bool
+      tags:
+        - verify
+        - info
+
+    - name: Get Apache version
+      ansible.builtin.command: "{{ apache_package_name }} -v"
+      register: apache_version_output
+      changed_when: false
+      failed_when: false
+      when: apache_is_installed | bool
+      tags:
+        - verify
+        - info
+
+    - name: Debug - Apache version information
+      ansible.builtin.debug:
+        msg: "{{ apache_version_output.stdout_lines }}"
+      when:
+        - apache_debug | bool
+        - apache_is_installed | bool
+        - apache_version_output.rc == 0
+      tags:
+        - verify
+        - info
+
+    - name: Check Apache listening ports
+      ansible.builtin.command: ss -tlnp
+      register: listening_ports
+      changed_when: false
+      failed_when: false
+      when: apache_is_installed | bool
+      tags:
+        - verify
+        - info
+
+    - name: Filter Apache listening ports
+      ansible.builtin.set_fact:
+        apache_ports: "{{ listening_ports.stdout_lines | select('search', apache_service_name) | list }}"
+      when:
+        - apache_is_installed | bool
+        - listening_ports.rc == 0
+      tags:
+        - verify
+        - info
+
+    - name: Debug - Apache listening ports
+      ansible.builtin.debug:
+        msg:
+          - "Apache is listening on the following ports:"
+          - "{{ apache_ports | default(['No ports found or service not running']) }}"
+      when: apache_debug | bool
+      tags:
+        - verify
+        - info
+
+    - name: Test Apache HTTP response
+      ansible.builtin.uri:
+        url: "http://localhost:{{ apache_listen_port }}"
+        status_code: [200, 403]
+        timeout: 5
+      register: apache_http_test
+      failed_when: false
+      when:
+        - apache_is_installed | bool
+        - apache_service_state | default('') == 'running'
+      tags:
+        - verify
+        - info
+
+    - name: Debug - Apache HTTP response test
+      ansible.builtin.debug:
+        msg:
+          - "HTTP Test URL: http://localhost:{{ apache_listen_port }}"
+          - "Status Code: {{ apache_http_test.status | default('Failed to connect') }}"
+          - "Response: {{ 'Success' if apache_http_test.status in [200, 403] else 'Failed' }}"
+      when:
+        - apache_debug | bool
+        - apache_http_test is defined
+      tags:
+        - verify
+        - info
+
+    - name: Summary - Apache verification results
+      ansible.builtin.debug:
+        msg:
+          - "=== Apache Web Server Verification Summary ==="
+          - "OS: {{ apache_distribution }} {{ apache_distribution_major_version }}"
+          - "Package: {{ apache_package_name }} - {{ 'Installed' if apache_is_installed else 'Not Installed' }}"
+          - "Service: {{ apache_service_name }} - {{ apache_service_state | default('N/A') }}"
+          - "Status: {{ apache_service_status | default('N/A') }}"
+          - "HTTP Response: {{ 'OK' if apache_http_test.status | default(0) in [200, 403] else 'Failed' }}"
+      tags:
+        - verify
+        - info
+
+  rescue:
+    - name: Debug - Verification failed
+      ansible.builtin.debug:
+        msg:
+          - "Apache verification encountered an error!"
+          - "Error: {{ ansible_failed_result.msg | default('Unknown error') }}"
+          - "This may indicate Apache is not properly installed or configured."
+      tags:
+        - verify
+        - info
+
+    - name: Continue without failing
+      ansible.builtin.debug:
+        msg: "Verification completed with errors. Check the messages above."
+      tags:
+        - verify
+        - info
+
+  always:
+    - name: Debug - Verification task completed
+      ansible.builtin.debug:
+        msg: "Apache verification tasks completed"
+      when: apache_debug | bool
+      tags:
+        - verify
+        - info
+

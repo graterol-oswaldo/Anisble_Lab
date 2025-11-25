@@ -1,0 +1,76 @@
+---
+# Apache Web Server Role - Main Tasks
+
+- name: Detect and set OS family facts
+  ansible.builtin.set_fact:
+    apache_os_family: "{{ ansible_os_family }}"
+    apache_distribution: "{{ ansible_distribution }}"
+    apache_distribution_major_version: "{{ ansible_distribution_major_version }}"
+  tags:
+    - always
+
+- name: Set Apache package and service names based on OS family
+  ansible.builtin.set_fact:
+    apache_package_name: "{{ 'apache2' if apache_os_family == 'Debian' else 'httpd' }}"
+    apache_service_name: "{{ 'apache2' if apache_os_family == 'Debian' else 'httpd' }}"
+    apache_config_path: "{{ '/etc/apache2' if apache_os_family == 'Debian' else '/etc/httpd' }}"
+    apache_user: "{{ 'www-data' if apache_os_family == 'Debian' else 'apache' }}"
+    apache_group: "{{ 'www-data' if apache_os_family == 'Debian' else 'apache' }}"
+  tags:
+    - always
+
+- name: Debug - Display detected OS information
+  ansible.builtin.debug:
+    msg:
+      - "OS Family: {{ apache_os_family }}"
+      - "Distribution: {{ apache_distribution }}"
+      - "Major Version: {{ apache_distribution_major_version }}"
+      - "Apache Package: {{ apache_package_name }}"
+      - "Apache Service: {{ apache_service_name }}"
+  when: apache_debug | bool
+  tags:
+    - always
+    - info
+
+- name: Verify OS is supported
+  ansible.builtin.assert:
+    that:
+      - apache_os_family in ['Debian', 'RedHat']
+    fail_msg: "OS Family {{ apache_os_family }} is not supported. Only Debian and RedHat families are supported."
+    success_msg: "OS Family {{ apache_os_family }} is supported."
+  tags:
+    - always
+
+# Include task files based on desired state
+- name: Include install tasks
+  ansible.builtin.include_tasks: install.yml
+  when: apache_state in ['present', 'latest']
+  tags:
+    - install
+    - apache
+    - setup
+
+- name: Include update tasks
+  ansible.builtin.include_tasks: update.yml
+  when: apache_state == 'latest'
+  tags:
+    - update
+    - apache
+    - maintenance
+
+- name: Include remove tasks
+  ansible.builtin.include_tasks: remove.yml
+  when: apache_state == 'absent'
+  tags:
+    - remove
+    - apache
+    - cleanup
+
+- name: Include verify tasks
+  ansible.builtin.include_tasks: verify.yml
+  when: apache_state in ['present', 'latest']
+  tags:
+    - verify
+    - info
+    - check
+    - apache

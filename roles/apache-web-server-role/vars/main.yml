@@ -1,0 +1,22 @@
+---
+# Apache Web Server Role - Default Variables
+
+# Desired state of Apache (present, absent, latest)
+apache_state: present
+
+# Service management
+apache_enabled: true
+apache_started: true
+
+# Apache configuration
+apache_listen_port: 80
+apache_listen_port_ssl: 443
+
+# Package management
+apache_package_state: present  # present, latest, absent
+
+# Firewall configuration (optional)
+apache_configure_firewall: false
+
+# Log verbosity
+apache_debug: true

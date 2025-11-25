@@ -1,0 +1,136 @@
+---
+# Apache Web Server Role - Removal Tasks
+
+- name: Apache Removal Block
+  block:
+    - name: Debug - Starting Apache removal
+      ansible.builtin.debug:
+        msg: "Starting removal of Apache ({{ apache_package_name }}) from {{ apache_distribution }}"
+      when: apache_debug | bool
+      tags:
+        - remove
+
+    - name: Stop Apache service before removal
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        state: stopped
+      failed_when: false
+      tags:
+        - remove
+
+    - name: Disable Apache service
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        enabled: false
+      failed_when: false
+      tags:
+        - remove
+
+    - name: Remove Apache on Debian/Ubuntu
+      ansible.builtin.apt:
+        name: "{{ apache_package_name }}"
+        state: absent
+        purge: true
+        autoremove: true
+      when: apache_os_family == 'Debian'
+      register: apache_removed_debian
+      tags:
+        - remove
+
+    - name: Remove Apache on RHEL/AlmaLinux/Rocky
+      ansible.builtin.dnf:
+        name: "{{ apache_package_name }}"
+        state: absent
+        autoremove: true
+      when: apache_os_family == 'RedHat'
+      register: apache_removed_rhel
+      tags:
+        - remove
+
+    - name: Remove firewall rules for Apache (RHEL-based)
+      ansible.posix.firewalld:
+        service: "{{ item }}"
+        permanent: true
+        state: disabled
+        immediate: true
+      loop:
+        - http
+        - https
+      when:
+        - apache_os_family == 'RedHat'
+        - apache_configure_firewall | bool
+      failed_when: false
+      tags:
+        - remove
+        - firewall
+
+    - name: Remove UFW rules for Apache (Debian-based)
+      community.general.ufw:
+        rule: allow
+        name: "{{ item }}"
+        delete: true
+      loop:
+        - 'Apache'
+        - 'Apache Secure'
+      when:
+        - apache_os_family == 'Debian'
+        - apache_configure_firewall | bool
+      failed_when: false
+      tags:
+        - remove
+        - firewall
+
+    - name: Check if Apache config directory exists
+      ansible.builtin.stat:
+        path: "{{ apache_config_path }}"
+      register: apache_config_dir
+      tags:
+        - remove
+
+    - name: Debug - Apache configuration directory status
+      ansible.builtin.debug:
+        msg: "Apache config directory {{ apache_config_path }} {{ 'exists' if apache_config_dir.stat.exists else 'does not exist' }}"
+      when: apache_debug | bool
+      tags:
+        - remove
+
+    - name: Remove Apache configuration directory (optional)
+      ansible.builtin.file:
+        path: "{{ apache_config_path }}"
+        state: absent
+      when:
+        - apache_config_dir.stat.exists
+        - not ansible_check_mode
+      tags:
+        - remove
+        - cleanup
+
+    - name: Debug - Apache removal status
+      ansible.builtin.debug:
+        msg: "Apache ({{ apache_package_name }}) has been removed successfully from {{ apache_distribution }}"
+      when: apache_debug | bool
+      tags:
+        - remove
+
+  rescue:
+    - name: Debug - Removal failed
+      ansible.builtin.debug:
+        msg:
+          - "Apache removal encountered an error!"
+          - "Error: {{ ansible_failed_result.msg | default('Unknown error') }}"
+      tags:
+        - remove
+
+    - name: Fail with detailed message
+      ansible.builtin.fail:
+        msg: "Failed to completely remove Apache from {{ apache_distribution }}. Manual cleanup may be required."
+      tags:
+        - remove
+
+  always:
+    - name: Debug - Removal task completed
+      ansible.builtin.debug:
+        msg: "Apache removal tasks completed"
+      when: apache_debug | bool
+      tags:
+        - remove
